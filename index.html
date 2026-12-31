@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absensi Biometrik Geofencing - Telkom Bontang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+
+    @keyframes pulseScan {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.2; }
+      50% { top: 86%; opacity: 1; }
+      100% { top: 8%; opacity: 0.2; }
+    }
+    .scan-ring {
+      animation: pulseScan 1.6s infinite;
+    }
+    .scan-beam {
+      animation: scanLine 1.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 min-h-screen flex items-center justify-center p-4 text-slate-900">
+
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
+    <!-- Header Korporat Minimalis -->
+    <div class="bg-gradient-to-r from-rose-700 via-rose-600 to-slate-900 px-6 py-5 text-white">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-rose-100">Telkom Akses • Bontang</p>
+          <h1 class="text-xl font-extrabold tracking-tight mt-0.5">Absensi Geofencing</h1>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 border border-white/20">
+          WITA
+        </span>
+      </div>
+    </div>
+
+    <div class="p-6 space-y-5">
+      <!-- Status GPS Card -->
+      <div id="gpsBox" class="rounded-2xl p-4 border bg-slate-50 border-slate-200 transition-colors">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Radius Kantor Telkom Bontang</p>
+            <p id="gpsStatus" class="text-sm font-bold text-slate-700 mt-1">Mendeteksi lokasi GPS...</p>
+            <p id="gpsDetail" class="text-xs text-slate-500 mt-0.5">Aktifkan izin lokasi browser</p>
+          </div>
+          <button type="button" onclick="cekLokasi()"
+            class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+            Refresh
+          </button>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
+          <span>Jarak: <strong id="jarakText">-</strong></span>
+          <span>Batas: <strong id="radiusText">100 m</strong></span>
+        </div>
+      </div>
+
+      <!-- Form Absensi -->
+      <form id="absenForm" class="space-y-4">
+        <!-- NIK Otomatis Lookup (Tanpa Tombol Cek) -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="nik" class="text-xs font-bold text-slate-600 uppercase">NIK Teknisi</label>
+            <span id="nikSpinner" class="hidden text-[11px] font-semibold text-rose-600">Mencari nama...</span>
+          </div>
+          <input type="text" id="nik" inputmode="numeric" maxlength="12" required
+            placeholder="Ketik 8 digit NIK (otomatis terisi)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500" />
+          <p id="nikFeedback" class="text-xs mt-1.5 hidden"></p>
+        </div>
+
+        <!-- Nama Lengkap (Read-Only Saat Valid) -->
+        <div>
+          <label for="nama" class="block text-xs font-bold text-slate-600 uppercase mb-1">Nama Lengkap</label>
+          <input type="text" id="nama" required placeholder="Otomatis terisi dari Google Sheets"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <!-- Area & Catatan -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="area" class="block text-xs font-bold text-slate-600 uppercase mb-1">Area / Sektor</label>
+            <select id="area" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="Bontang 1">Bontang 1</option>
+              <option value="Bontang 2">Bontang 2</option>
+              <option value="Lok Tuan">Lok Tuan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label for="keterangan" class="block text-xs font-bold text-slate-600 uppercase mb-1">Catatan</label>
+            <input type="text" id="keterangan" placeholder="Briefing / piket"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+        </div>
+
+        <!-- Tombol Biometrik Sidik Jari: MASUK & PULANG -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-600 uppercase">Sentuh Sidik Jari untuk Absen</span>
+            <span id="scanHint" class="text-[11px] font-medium text-slate-400">Menunggu GPS</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <!-- Tombol Sidik Jari MASUK -->
+            <button type="button" id="btnMasuk" data-jenis="MASUK" disabled onclick="pilihBiometrik('MASUK')"
+              class="group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden">
+              <span class="relative flex items-center justify-center w-14 h-14 rounded-full bg-white border border-slate-200 shadow-inner">
+                <span class="scan-ring hidden group-hover:block absolute inset-0 rounded-full border-2 border-rose-500"></span>
+                <svg class="w-8 h-8 text-rose-600 transition-transform group-active:scale-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                  <path d="M2 12a10 10 0 0 1 18-6" />
+                  <path d="M2 16h.01" />
+                  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                  <path d="M5 19.5A12.3 12.3 0 0 0 7 12a5 5 0 0 1 8.6-3.4" />
+                  <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
+                </svg>
+              </span>
+              <span class="text-xs font-extrabold tracking-wide uppercase">Absen Masuk</span>
+            </button>
+
+            <!-- Tombol Sidik Jari PULANG -->
+            <button type="button" id="btnPulang" data-jenis="PULANG" disabled onclick="pilihBiometrik('PULANG')"
+              class="group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden">
+              <span class="relative flex items-center justify-center w-14 h-14 rounded-full bg-white border border-slate-200 shadow-inner">
+                <span class="scan-ring hidden group-hover:block absolute inset-0 rounded-full border-2 border-slate-800"></span>
+                <svg class="w-8 h-8 text-slate-800 transition-transform group-active:scale-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                  <path d="M2 12a10 10 0 0 1 18-6" />
+                  <path d="M2 16h.01" />
+                  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                  <path d="M5 19.5A12.3 12.3 0 0 0 7 12a5 5 0 0 1 8.6-3.4" />
+                  <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
+                </svg>
+              </span>
+              <span class="text-xs font-extrabold tracking-wide uppercase">Absen Pulang</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL BIOMETRIK & HASIL -->
+  <div id="biometricModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+      <div class="relative mx-auto w-24 h-24 rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center overflow-hidden">
+        <div id="modalScanBeam" class="scan-beam hidden absolute left-2 right-2 h-0.5 bg-rose-600 shadow-[0_0_10px_#e11d48]"></div>
+        <svg id="modalIcon" class="w-12 h-12 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+          <path d="M2 12a10 10 0 0 1 18-6" />
+          <path d="M2 16h.01" />
+          <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+          <path d="M5 19.5A12.3 12.3 0 0 0 7 12a5 5 0 0 1 8.6-3.4" />
+          <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
+        </svg>
+      </div>
+
+      <div>
+        <h2 id="modalTitle" class="text-lg font-extrabold text-slate-900">Konfirmasi Sidik Jari</h2>
+        <p id="modalSubtitle" class="text-xs text-slate-500 mt-1">Pastikan data sudah sesuai sebelum mengirim</p>
+      </div>
+
+      <div id="modalSummary" class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left text-xs space-y-1.5">
+        <div class="flex justify-between"><span class="text-slate-500">Jenis</span><strong id="sumJenis">-</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">NIK</span><strong id="sumNik">-</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Nama</span><strong id="sumNama">-</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Telegram</span><strong id="sumTele">-</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Jarak</span><strong id="sumJarak">-</strong></div>
+      </div>
+
+      <div id="modalActions" class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="tutupModal()"
+          class="py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+          Batal
+        </button>
+        <button type="button" id="btnKonfirmasiKirim" onclick="kirimAbsensiFinal()"
+          class="py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700 transition">
+          Scan & Kirim
+        </button>
+      </div>
+
+      <button type="button" id="btnTutupHasil" onclick="tutupModal()"
+        class="hidden w-full py-2.5 rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800 transition">
+        Selesai
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // KONFIGURASI (HARUS SAMA DENGAN Code.gs)
+    // ==========================================
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxM9jsWjFgjhcWZACOYmVTIy7lLPmqSTNvbzex9b-NyhbsJMARs3UzXZxYsUgl3I7yv/exec';
+    const KANTOR_LAT = 0.507945;
+    const KANTOR_LNG = 117.175368;
+    const MAX_RADIUS_METER = 100;
+
+    let currentCoords = null;
+    let isLocationValid = false;
+    let selectedUserTele = '';
+    let pendingJenis = 'MASUK';
+    let nikDebounceTimer = null;
+    let lastCheckedNik = '';
+    const nikCache = new Map();
+
+    document.getElementById('radiusText').textContent = `${MAX_RADIUS_METER} m`;
+
+    function hitungJarakMeter(lat1, lon1, lat2, lon2) {
+      const R = 6371e3;
+      const φ1 = (lat1 * Math.PI) / 180;
+      const φ2 = (lat2 * Math.PI) / 180;
+      const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+      const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c);
+    }
+
+    function setNamaReadOnly(locked) {
+      const namaEl = document.getElementById('nama');
+      namaEl.readOnly = locked;
+      namaEl.setAttribute('aria-readonly', locked ? 'true' : 'false');
+      namaEl.className = locked
+        ? 'w-full rounded-xl border border-slate-300 bg-slate-100 text-slate-700 px-3.5 py-2.5 text-sm font-semibold cursor-not-allowed focus:outline-none'
+        : 'w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-900 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500';
+    }
+
+    function syncBiometricButtons() {
+      const btnMasuk = document.getElementById('btnMasuk');
+      const btnPulang = document.getElementById('btnPulang');
+      const hint = document.getElementById('scanHint');
+      const enabled = Boolean(isLocationValid && currentCoords);
+
+      [btnMasuk, btnPulang].forEach((btn) => {
+        btn.disabled = !enabled;
+        const isMasuk = btn.dataset.jenis === 'MASUK';
+        if (!enabled) {
+          btn.className = 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden';
+        } else if (isMasuk) {
+          btn.className = 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50/70 hover:bg-rose-100 hover:border-rose-500 py-4 px-3 text-rose-700 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+        } else {
+          btn.className = 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 hover:border-slate-800 py-4 px-3 text-slate-800 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+        }
+      });
+
+      hint.textContent = enabled ? 'Siap scan lokasi' : 'Terkunci di luar radius';
+      hint.className = enabled ? 'text-[11px] font-semibold text-emerald-600' : 'text-[11px] font-medium text-rose-500';
+    }
+
+    function cekLokasi() {
+      const gpsBox = document.getElementById('gpsBox');
+      const gpsStatus = document.getElementById('gpsStatus');
+      const gpsDetail = document.getElementById('gpsDetail');
+      const jarakText = document.getElementById('jarakText');
+
+      isLocationValid = false;
+      currentCoords = null;
+      syncBiometricButtons();
+
+      gpsBox.className = 'rounded-2xl p-4 border bg-slate-50 border-slate-200 transition-colors';
+      gpsStatus.className = 'text-sm font-bold text-slate-700 mt-1';
+      gpsStatus.textContent = 'Mendeteksi koordinat GPS...';
+      gpsDetail.textContent = 'Harap tunggu beberapa detik';
+      jarakText.textContent = '-';
+
+      if (!navigator.geolocation) {
+        gpsStatus.textContent = 'GPS tidak didukung browser';
+        gpsDetail.textContent = 'Gunakan Google Chrome di HP Anda';
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const accuracy = Math.round(pos.coords.accuracy);
+          const jarak = hitungJarakMeter(lat, lng, KANTOR_LAT, KANTOR_LNG);
+
+          currentCoords = { lat, lng, accuracy, jarak };
+          jarakText.textContent = `${jarak} m`;
+
+          if (jarak <= MAX_RADIUS_METER) {
+            isLocationValid = true;
+            gpsBox.className = 'rounded-2xl p-4 border bg-emerald-50 border-emerald-300 transition-colors';
+            gpsStatus.className = 'text-sm font-bold text-emerald-700 mt-1';
+            gpsStatus.textContent = 'Dalam Area Kantor Telkom Bontang';
+            gpsDetail.textContent = `Akurasi GPS: ±${accuracy} m • Siap absen`;
+          } else {
+            isLocationValid = false;
+            gpsBox.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-300 transition-colors';
+            gpsStatus.className = 'text-sm font-bold text-rose-700 mt-1';
+            gpsStatus.textContent = 'Di Luar Area yang Ditentukan';
+            gpsDetail.textContent = `Jarak ${jarak} m (Akurasi: ±${accuracy} m)`;
+          }
+          syncBiometricButtons();
+        },
+        () => {
+          gpsBox.className = 'rounded-2xl p-4 border bg-amber-50 border-amber-300 transition-colors';
+          gpsStatus.className = 'text-sm font-bold text-amber-800 mt-1';
+          gpsStatus.textContent = 'Gagal Mengakses Lokasi';
+          gpsDetail.textContent = 'Aktifkan GPS & izinkan akses lokasi browser.';
+          syncBiometricButtons();
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    }
+
+    function requestJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout')); }, 10000);
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cbName] = (data) => { cleanup(); resolve(data); };
+        script.onerror = () => { cleanup(); reject(new Error('JSONP error')); };
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function cariTeknisiOtomatis(silent = true) {
+      const nik = document.getElementById('nik').value.trim();
+      const fb = document.getElementById('nikFeedback');
+      const spinner = document.getElementById('nikSpinner');
+
+      if (!nik) {
+        document.getElementById('nama').value = '';
+        selectedUserTele = '';
+        lastCheckedNik = '';
+        setNamaReadOnly(false);
+        fb.classList.add('hidden');
+        return;
+      }
+
+      if (nikCache.has(nik)) {
+        const cached = nikCache.get(nik);
+        document.getElementById('nama').value = cached.nama || '';
+        selectedUserTele = cached.userTele || '';
+        setNamaReadOnly(Boolean(cached.nama));
+        fb.textContent = `Terverifikasi: ${cached.nama} (${cached.userTele || '-'})`;
+        fb.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
+        fb.classList.remove('hidden');
+        return;
+      }
+
+      spinner.classList.remove('hidden');
+      selectedUserTele = '';
+
+      try {
+        let json;
+        try {
+          const res = await fetch(`${WEB_APP_URL}?action=getTeknisi&nik=${encodeURIComponent(nik)}`, { cache: 'no-store' });
+          json = await res.json();
+        } catch (_) {
+          json = await requestJsonp(`${WEB_APP_URL}?action=getTeknisi&nik=${encodeURIComponent(nik)}`);
+        }
+
+        lastCheckedNik = nik;
+        if (json && json.ok && json.data) {
+          nikCache.set(nik, json.data);
+          document.getElementById('nama').value = json.data.nama || '';
+          selectedUserTele = json.data.userTele || '';
+          setNamaReadOnly(Boolean(json.data.nama));
+          fb.textContent = `Terverifikasi: ${json.data.nama} (${json.data.userTele || '-'})`;
+          fb.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
+          fb.classList.remove('hidden');
+        } else {
+          document.getElementById('nama').value = '';
+          setNamaReadOnly(false);
+          fb.textContent = (json && json.message) || 'NIK tidak ditemukan di data teknisi.';
+          fb.className = 'text-xs mt-1.5 text-rose-600 font-medium';
+          fb.classList.remove('hidden');
+        }
+      } catch (_) {
+        if (!silent && !document.getElementById('nama').value.trim()) {
+          setNamaReadOnly(false);
+          fb.textContent = 'Gagal cek NIK ke server.';
+          fb.className = 'text-xs mt-1.5 text-amber-600';
+          fb.classList.remove('hidden');
+        }
+      } finally {
+        spinner.classList.add('hidden');
+      }
+    }
+
+    function pilihBiometrik(jenis) {
+      const nik = document.getElementById('nik').value.trim();
+      const namaEl = document.getElementById('nama');
+      const nama = namaEl.value.trim();
+
+      if (!isLocationValid || !currentCoords) {
+        bukaModalHasil(false, 'Di Luar Radius', 'Anda berada di luar radius Kantor Telkom Bontang.');
+        return;
+      }
+      if (!nik || !nama || !namaEl.readOnly) {
+        bukaModalHasil(false, 'NIK Belum Valid', 'Ketik NIK terdaftar agar nama otomatis terverifikasi.');
+        return;
+      }
+
+      pendingJenis = jenis;
+      document.getElementById('modalScanBeam').classList.add('hidden');
+      document.getElementById('modalTitle').textContent = `Konfirmasi Absen ${jenis}`;
+      document.getElementById('modalSubtitle').textContent = 'Tekan Scan & Kirim untuk mencatat kehadiran';
+      document.getElementById('sumJenis').textContent = jenis;
+      document.getElementById('sumNik').textContent = nik;
+      document.getElementById('sumNama').textContent = nama;
+      document.getElementById('sumTele').textContent = selectedUserTele || '-';
+      document.getElementById('sumJarak').textContent = `${currentCoords.jarak} m`;
+
+      document.getElementById('modalSummary').classList.remove('hidden');
+      document.getElementById('modalActions').classList.remove('hidden');
+      document.getElementById('btnTutupHasil').classList.add('hidden');
+      document.getElementById('btnKonfirmasiKirim').disabled = false;
+
+      const modal = document.getElementById('biometricModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function bukaModalHasil(ok, title, subtitle) {
+      document.getElementById('modalScanBeam').classList.add('hidden');
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalTitle').className = ok
+        ? 'text-lg font-extrabold text-emerald-700'
+        : 'text-lg font-extrabold text-rose-700';
+      document.getElementById('modalSubtitle').textContent = subtitle;
+      document.getElementById('modalSummary').classList.add('hidden');
+      document.getElementById('modalActions').classList.add('hidden');
+      document.getElementById('btnTutupHasil').classList.remove('hidden');
+
+      const modal = document.getElementById('biometricModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function tutupModal() {
+      const modal = document.getElementById('biometricModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('modalTitle').className = 'text-lg font-extrabold text-slate-900';
+    }
+
+    async function kirimAbsensiFinal() {
+      const btnConfirm = document.getElementById('btnKonfirmasiKirim');
+      const beam = document.getElementById('modalScanBeam');
+      btnConfirm.disabled = true;
+      beam.classList.remove('hidden');
+      document.getElementById('modalTitle').textContent = 'Memindai & Mengirim...';
+
+      const payload = {
+        nik: document.getElementById('nik').value.trim(),
+        nama: document.getElementById('nama').value.trim(),
+        userTele: selectedUserTele,
+        area: document.getElementById('area').value,
+        jenis: pendingJenis,
+        keterangan: document.getElementById('keterangan').value.trim(),
+        lat: currentCoords.lat,
+        lng: currentCoords.lng,
+        accuracy: currentCoords.accuracy
+      };
+
+      try {
+        await new Promise((r) => setTimeout(r, 650)); // jeda animasi scan singkat
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+
+        if (json.ok) {
+          document.getElementById('keterangan').value = '';
+          bukaModalHasil(true, 'Absensi Tercatat', `${json.message} Jarak ${json.jarak} m (${json.jam} WITA).`);
+        } else {
+          bukaModalHasil(false, 'Absensi Ditolak', json.message || 'Gagal mencatat absensi.');
+        }
+      } catch (_) {
+        bukaModalHasil(false, 'Koneksi Gagal', 'Periksa URL Web App / koneksi internet.');
+      } finally {
+        beam.classList.add('hidden');
+        btnConfirm.disabled = false;
+      }
+    }
+
+    const nikEl = document.getElementById('nik');
+    nikEl.addEventListener('input', () => {
+      const bersih = nikEl.value.replace(/\D/g, '').slice(0, 12);
+      if (nikEl.value !== bersih) nikEl.value = bersih;
+
+      clearTimeout(nikDebounceTimer);
+      if (bersih.length < 8) {
+        document.getElementById('nama').value = '';
+        selectedUserTele = '';
+        setNamaReadOnly(false);
+        return;
+      }
+      if (bersih === lastCheckedNik && nikCache.has(bersih)) {
+        cariTeknisiOtomatis(true);
+        return;
+      }
+      nikDebounceTimer = setTimeout(() => cariTeknisiOtomatis(true), 350);
+    });
+
+    window.addEventListener('load', cekLokasi);
+  </script>
+</body>
+</html>
