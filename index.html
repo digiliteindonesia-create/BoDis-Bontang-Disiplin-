@@ -149,6 +149,27 @@
             </button>
           </div>
         </div>
+
+        <!-- Dual Pill Card: Status Masuk & Pulang -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Pill Masuk -->
+          <div id="pillMasuk" class="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors">
+            <div>
+              <p id="pillMasukLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Masuk</p>
+              <p id="jamMasukText" class="text-base font-extrabold text-slate-400 mt-0.5">--:--</p>
+            </div>
+            <span id="badgeMasuk" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDING</span>
+          </div>
+
+          <!-- Pill Pulang -->
+          <div id="pillPulang" class="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors">
+            <div>
+              <p id="pillPulangLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pulang</p>
+              <p id="jamPulangText" class="text-base font-extrabold text-slate-400 mt-0.5">--:--</p>
+            </div>
+            <span id="badgePulang" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDING</span>
+          </div>
+        </div>
       </form>
     </div>
   </div>
@@ -209,6 +230,7 @@
     const KANTOR_LAT = -0.507945;
     const KANTOR_LNG = 117.175368;
     const MAX_RADIUS_METER = 100;
+    const BATAS_JAM_MASUK = '08:00:00'; // Samakan dengan REKAP_CONFIG.BATAS_JAM_MASUK
 
     let currentCoords = null;
     let isLocationValid = false;
@@ -221,10 +243,120 @@
     let statusHariIni = {
       sudahMasuk: false,
       sudahPulang: false,
-      wajibMasukSebelumPulang: true
+      wajibMasukSebelumPulang: true,
+      jamMasuk: '',
+      jamPulang: '',
+      statusMasuk: '' // 'TEPAT WAKTU' | 'TELAT' | ''
     };
 
     document.getElementById('radiusText').textContent = `${MAX_RADIUS_METER} m`;
+
+    function getTanggalWitaKey() {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Makassar',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+    }
+
+    function formatJamSingkat(jamStr) {
+      if (!jamStr) return '--:--';
+      const parts = jamStr.toString().trim().split(':');
+      return parts.length >= 2 ? `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}` : jamStr;
+    }
+
+    function loadLocalJam(nik) {
+      if (!nik) return { jamMasuk: '', jamPulang: '', statusMasuk: '' };
+      try {
+        const raw = localStorage.getItem(`absen_jam_${getTanggalWitaKey()}_${nik}`);
+        return raw ? JSON.parse(raw) : { jamMasuk: '', jamPulang: '', statusMasuk: '' };
+      } catch (_) {
+        return { jamMasuk: '', jamPulang: '', statusMasuk: '' };
+      }
+    }
+
+    function saveLocalJam(nik, jenis, jamStr, statusWaktu = '') {
+      if (!nik || !jamStr) return;
+      const current = loadLocalJam(nik);
+      if (jenis === 'MASUK') {
+        current.jamMasuk = formatJamSingkat(jamStr);
+        if (statusWaktu) {
+          current.statusMasuk = statusWaktu;
+        } else {
+          const jamFull = jamStr.length === 5 ? `${jamStr}:00` : jamStr;
+          current.statusMasuk = jamFull <= BATAS_JAM_MASUK ? 'TEPAT WAKTU' : 'TELAT';
+        }
+      }
+      if (jenis === 'PULANG') {
+        current.jamPulang = formatJamSingkat(jamStr);
+      }
+      try {
+        localStorage.setItem(`absen_jam_${getTanggalWitaKey()}_${nik}`, JSON.stringify(current));
+      } catch (_) {}
+    }
+
+    function renderDualPills() {
+      const pillMasuk = document.getElementById('pillMasuk');
+      const pillMasukLabel = document.getElementById('pillMasukLabel');
+      const jamMasukText = document.getElementById('jamMasukText');
+      const badgeMasuk = document.getElementById('badgeMasuk');
+
+      const pillPulang = document.getElementById('pillPulang');
+      const pillPulangLabel = document.getElementById('pillPulangLabel');
+      const jamPulangText = document.getElementById('jamPulangText');
+      const badgePulang = document.getElementById('badgePulang');
+
+      const masukOk = Boolean(statusHariIni.sudahMasuk || statusHariIni.jamMasuk);
+      const pulangOk = Boolean(statusHariIni.sudahPulang || statusHariIni.jamPulang);
+
+      // Update Pill Masuk
+      if (!masukOk) {
+        pillMasuk.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+        pillMasukLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-500';
+        jamMasukText.className = 'text-base font-extrabold text-slate-400 mt-0.5';
+        jamMasukText.textContent = '--:--';
+        badgeMasuk.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600';
+        badgeMasuk.textContent = 'PENDING';
+      } else {
+        let isTelat = statusHariIni.statusMasuk === 'TELAT';
+        if (!statusHariIni.statusMasuk && statusHariIni.jamMasuk) {
+          const jamFull = statusHariIni.jamMasuk.length === 5 ? `${statusHariIni.jamMasuk}:00` : statusHariIni.jamMasuk;
+          isTelat = jamFull > BATAS_JAM_MASUK;
+        }
+        jamMasukText.textContent = statusHariIni.jamMasuk ? formatJamSingkat(statusHariIni.jamMasuk) : '✓';
+        if (isTelat) {
+          pillMasuk.className = 'rounded-2xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+          pillMasukLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-rose-700';
+          jamMasukText.className = 'text-base font-extrabold text-slate-900 mt-0.5';
+          badgeMasuk.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
+          badgeMasuk.textContent = 'TELAT';
+        } else {
+          pillMasuk.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+          pillMasukLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-emerald-700';
+          jamMasukText.className = 'text-base font-extrabold text-slate-900 mt-0.5';
+          badgeMasuk.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+          badgeMasuk.textContent = 'TEPAT';
+        }
+      }
+
+      // Update Pill Pulang
+      if (!pulangOk) {
+        pillPulang.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+        pillPulangLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-500';
+        jamPulangText.className = 'text-base font-extrabold text-slate-400 mt-0.5';
+        jamPulangText.textContent = '--:--';
+        badgePulang.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600';
+        badgePulang.textContent = 'PENDING';
+      } else {
+        pillPulang.className = 'rounded-2xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+        pillPulangLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-teal-700';
+        jamPulangText.className = 'text-base font-extrabold text-slate-900 mt-0.5';
+        jamPulangText.textContent = statusHariIni.jamPulang ? formatJamSingkat(statusHariIni.jamPulang) : '✓';
+        badgePulang.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700';
+        badgePulang.textContent = 'SELESAI';
+      }
+    }
 
     function hitungJarakMeter(lat1, lon1, lat2, lon2) {
       const R = 6371e3;
@@ -281,7 +413,7 @@
         hint.className = 'text-[11px] font-medium text-rose-500';
       } else if (statusHariIni.sudahMasuk && statusHariIni.sudahPulang) {
         hint.textContent = 'Absen hari ini lengkap';
-        hint.className = 'text-[11px] font-semibold text-emerald-600';
+        hint.className = 'text-[11px] font-semibold text-teal-600';
       } else if (statusHariIni.wajibMasukSebelumPulang && !statusHariIni.sudahMasuk) {
         hint.textContent = 'Absen Masuk dulu';
         hint.className = 'text-[11px] font-semibold text-amber-600';
@@ -289,6 +421,8 @@
         hint.textContent = 'Siap scan lokasi';
         hint.className = 'text-[11px] font-semibold text-emerald-600';
       }
+
+      renderDualPills();
     }
 
     async function ambilStatusHariIni(nik) {
@@ -296,11 +430,19 @@
         statusHariIni = {
           sudahMasuk: false,
           sudahPulang: false,
-          wajibMasukSebelumPulang: true
+          wajibMasukSebelumPulang: true,
+          jamMasuk: '',
+          jamPulang: '',
+          statusMasuk: ''
         };
         syncBiometricButtons();
         return;
       }
+
+      const localJam = loadLocalJam(nik);
+      statusHariIni.jamMasuk = localJam.jamMasuk || '';
+      statusHariIni.jamPulang = localJam.jamPulang || '';
+      statusHariIni.statusMasuk = localJam.statusMasuk || '';
 
       try {
         let json;
@@ -314,11 +456,16 @@
           statusHariIni = {
             sudahMasuk: Boolean(json.sudahMasuk),
             sudahPulang: Boolean(json.sudahPulang),
-            wajibMasukSebelumPulang: json.wajibMasukSebelumPulang !== false
+            wajibMasukSebelumPulang: json.wajibMasukSebelumPulang !== false,
+            jamMasuk: json.jamMasuk ? formatJamSingkat(json.jamMasuk) : statusHariIni.jamMasuk,
+            jamPulang: json.jamPulang ? formatJamSingkat(json.jamPulang) : statusHariIni.jamPulang,
+            statusMasuk: json.statusMasuk || statusHariIni.statusMasuk
           };
           syncBiometricButtons();
         }
-      } catch (_) {}
+      } catch (_) {
+        renderDualPills();
+      }
     }
 
     function cekLokasi() {
@@ -574,8 +721,17 @@
 
         if (json.ok) {
           document.getElementById('keterangan').value = '';
-          if (pendingJenis === 'MASUK') statusHariIni.sudahMasuk = true;
-          if (pendingJenis === 'PULANG') statusHariIni.sudahPulang = true;
+          const jamSingkat = formatJamSingkat(json.jam);
+          if (pendingJenis === 'MASUK') {
+            statusHariIni.sudahMasuk = true;
+            statusHariIni.jamMasuk = jamSingkat;
+            statusHariIni.statusMasuk = json.statusWaktu || '';
+          }
+          if (pendingJenis === 'PULANG') {
+            statusHariIni.sudahPulang = true;
+            statusHariIni.jamPulang = jamSingkat;
+          }
+          saveLocalJam(nik, pendingJenis, json.jam, json.statusWaktu || '');
           syncBiometricButtons();
           await ambilStatusHariIni(nik);
 
@@ -633,7 +789,10 @@
         statusHariIni = {
           sudahMasuk: false,
           sudahPulang: false,
-          wajibMasukSebelumPulang: true
+          wajibMasukSebelumPulang: true,
+          jamMasuk: '',
+          jamPulang: '',
+          statusMasuk: ''
         };
         setNamaReadOnly(false);
         syncBiometricButtons();
