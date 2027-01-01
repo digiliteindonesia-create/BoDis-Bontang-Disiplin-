@@ -19,76 +19,83 @@
       50% { top: 86%; opacity: 1; }
       100% { top: 8%; opacity: 0.2; }
     }
-    .scan-ring {
-      animation: pulseScan 1.6s infinite;
-    }
-    .scan-beam {
-      animation: scanLine 1.5s ease-in-out infinite;
-    }
+    .scan-ring { animation: pulseScan 1.6s infinite; }
+    .scan-beam { animation: scanLine 1.5s ease-in-out infinite; }
   </style>
 </head>
-<body class="bg-slate-950 min-h-screen flex items-center justify-center p-4 text-slate-900">
+<body class="bg-slate-950 min-h-screen flex items-center justify-center p-2.5 sm:p-4 text-slate-900">
 
-  <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
+  <div class="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
     <!-- Header Korporat Minimalis -->
-    <div class="bg-gradient-to-r from-rose-700 via-rose-600 to-slate-900 px-6 py-5 text-white">
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-widest text-rose-100">Telkom Akses • Bontang</p>
-          <h1 class="text-xl font-extrabold tracking-tight mt-0.5">Absensi Geofencing</h1>
+    <div class="bg-gradient-to-r from-rose-700 via-rose-600 to-slate-900 px-5 py-4 text-white">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-rose-100 truncate">Telkom Akses • Bontang</p>
+          <h1 class="text-lg font-extrabold tracking-tight leading-tight">Absensi Geofencing</h1>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 border border-white/20">
-          WITA
-        </span>
+        <div class="text-right shrink-0">
+          <span id="liveClock" class="block text-xs font-extrabold tabular-nums tracking-wide">--:--:--</span>
+          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/15 border border-white/20">
+            WITA
+          </span>
+        </div>
       </div>
     </div>
 
-    <div class="p-6 space-y-5">
+    <div class="p-4 sm:p-5 space-y-4">
       <!-- Status GPS Card -->
-      <div id="gpsBox" class="rounded-2xl p-4 border bg-slate-50 border-slate-200 transition-colors">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Radius Kantor Telkom Bontang</p>
-            <p id="gpsStatus" class="text-sm font-bold text-slate-700 mt-1">Mendeteksi lokasi GPS...</p>
-            <p id="gpsDetail" class="text-xs text-slate-500 mt-0.5">Aktifkan izin lokasi browser</p>
+      <div id="gpsBox" class="rounded-2xl p-3.5 border bg-slate-50 border-slate-200 transition-colors">
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Geofence • Telkom Bontang</p>
+            <p id="gpsStatus" class="text-sm font-extrabold text-slate-700 mt-0.5 leading-snug">Mendeteksi lokasi GPS...</p>
+            <p id="gpsDetail" class="text-[11px] text-slate-500 mt-0.5">Aktifkan izin lokasi browser</p>
           </div>
           <button type="button" onclick="cekLokasi()"
-            class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+            class="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 active:scale-95 transition">
             Refresh
           </button>
         </div>
-        <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
-          <span>Jarak: <strong id="jarakText">-</strong></span>
-          <span>Batas: <strong id="radiusText">100 m</strong></span>
+        <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-600">
+          <span>Jarak: <strong id="jarakText" class="tabular-nums">-</strong></span>
+          <span class="px-2 py-0.5 rounded-md bg-white/80 border border-slate-200 font-semibold text-slate-700">
+            Radius <strong id="radiusText" class="tabular-nums">100 m</strong>
+          </span>
         </div>
       </div>
 
       <!-- Form Absensi -->
-      <form id="absenForm" class="space-y-4">
-        <!-- NIK Otomatis Lookup (Tanpa Tombol Cek) -->
+      <form id="absenForm" class="space-y-3.5">
+        <!-- NIK Otomatis Lookup -->
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label for="nik" class="text-xs font-bold text-slate-600 uppercase">NIK Teknisi</label>
-            <span id="nikSpinner" class="hidden text-[11px] font-semibold text-rose-600">Mencari nama...</span>
+            <label for="nik" class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">NIK Teknisi</label>
+            <div class="flex items-center gap-2">
+              <span id="nikSpinner" class="hidden text-[10px] font-semibold text-rose-600">Mencari...</span>
+              <button type="button" id="btnResetNik" onclick="resetNik()"
+                class="hidden text-[10px] font-bold text-slate-500 hover:text-rose-600 underline">
+                Ganti
+              </button>
+            </div>
           </div>
           <input type="text" id="nik" inputmode="numeric" maxlength="12" required
             placeholder="Ketik 8 digit NIK (otomatis terisi)"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500" />
-          <p id="nikFeedback" class="text-xs mt-1.5 hidden"></p>
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500" />
+          <p id="nikFeedback" class="text-[11px] mt-1 hidden truncate"></p>
         </div>
 
         <!-- Nama Lengkap (Read-Only Saat Valid) -->
         <div>
-          <label for="nama" class="block text-xs font-bold text-slate-600 uppercase mb-1">Nama Lengkap</label>
+          <label for="nama" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1">Nama Lengkap</label>
           <input type="text" id="nama" required placeholder="Otomatis terisi dari Google Sheets"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
         </div>
 
         <!-- Area & Catatan -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label for="area" class="block text-xs font-bold text-slate-600 uppercase mb-1">Area / Sektor</label>
-            <select id="area" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <label for="area" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1">Area / Sektor</label>
+            <select id="area" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-rose-500">
               <option value="Bontang 1">Bontang 1</option>
               <option value="Bontang 2">Bontang 2</option>
               <option value="Lok Tuan">Lok Tuan</option>
@@ -96,26 +103,28 @@
             </select>
           </div>
           <div>
-            <label for="keterangan" class="block text-xs font-bold text-slate-600 uppercase mb-1">Catatan</label>
+            <label for="keterangan" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1">Catatan</label>
             <input type="text" id="keterangan" placeholder="Briefing / piket"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
           </div>
         </div>
 
-        <!-- Tombol Biometrik Sidik Jari: MASUK & PULANG -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-slate-600 uppercase">Sentuh Sidik Jari untuk Absen</span>
-            <span id="scanHint" class="text-[11px] font-medium text-slate-400">Menunggu GPS</span>
+        <!-- Tombol Biometrik Sidik Jari -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Biometrik</span>
+            <span id="scanHint" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 whitespace-nowrap">
+              Menunggu GPS
+            </span>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2.5">
             <!-- Tombol Sidik Jari MASUK -->
             <button type="button" id="btnMasuk" data-jenis="MASUK" disabled onclick="pilihBiometrik('MASUK')"
-              class="group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden">
-              <span class="relative flex items-center justify-center w-14 h-14 rounded-full bg-white border border-slate-200 shadow-inner">
+              class="group relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-slate-50 py-3.5 px-2.5 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden">
+              <span class="relative flex items-center justify-center w-12 h-12 rounded-full bg-white border border-slate-200 shadow-inner">
                 <span class="scan-ring hidden group-hover:block absolute inset-0 rounded-full border-2 border-rose-500"></span>
-                <svg class="w-8 h-8 text-rose-600 transition-transform group-active:scale-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="w-7 h-7 text-rose-600 transition-transform group-active:scale-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
                   <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
                   <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
@@ -126,15 +135,16 @@
                   <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
                 </svg>
               </span>
-              <span id="labelMasuk" class="text-xs font-extrabold tracking-wide uppercase">Absen Masuk</span>
+              <span id="labelMasuk" class="text-[11px] font-extrabold tracking-wide uppercase">Absen Masuk</span>
+              <span id="subMasuk" class="text-[10px] font-semibold opacity-80">Terkunci</span>
             </button>
 
             <!-- Tombol Sidik Jari PULANG -->
             <button type="button" id="btnPulang" data-jenis="PULANG" disabled onclick="pilihBiometrik('PULANG')"
-              class="group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden">
-              <span class="relative flex items-center justify-center w-14 h-14 rounded-full bg-white border border-slate-200 shadow-inner">
+              class="group relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-slate-50 py-3.5 px-2.5 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden">
+              <span class="relative flex items-center justify-center w-12 h-12 rounded-full bg-white border border-slate-200 shadow-inner">
                 <span class="scan-ring hidden group-hover:block absolute inset-0 rounded-full border-2 border-slate-800"></span>
-                <svg class="w-8 h-8 text-slate-800 transition-transform group-active:scale-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="w-7 h-7 text-slate-800 transition-transform group-active:scale-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
                   <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
                   <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
@@ -145,29 +155,28 @@
                   <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
                 </svg>
               </span>
-              <span id="labelPulang" class="text-xs font-extrabold tracking-wide uppercase">Absen Pulang</span>
+              <span id="labelPulang" class="text-[11px] font-extrabold tracking-wide uppercase">Absen Pulang</span>
+              <span id="subPulang" class="text-[10px] font-semibold opacity-80">Terkunci</span>
             </button>
           </div>
         </div>
 
         <!-- Dual Pill Card: Status Masuk & Pulang -->
         <div class="grid grid-cols-2 gap-2.5">
-          <!-- Pill Masuk -->
-          <div id="pillMasuk" class="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors">
-            <div>
+          <div id="pillMasuk" class="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors">
+            <div class="min-w-0">
               <p id="pillMasukLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Masuk</p>
-              <p id="jamMasukText" class="text-base font-extrabold text-slate-400 mt-0.5">--:--</p>
+              <p id="jamMasukText" class="text-sm font-extrabold text-slate-400 tabular-nums mt-0.5">--:--</p>
             </div>
-            <span id="badgeMasuk" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDING</span>
+            <span id="badgeMasuk" class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-200 text-slate-600">PENDING</span>
           </div>
 
-          <!-- Pill Pulang -->
-          <div id="pillPulang" class="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors">
-            <div>
+          <div id="pillPulang" class="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors">
+            <div class="min-w-0">
               <p id="pillPulangLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pulang</p>
-              <p id="jamPulangText" class="text-base font-extrabold text-slate-400 mt-0.5">--:--</p>
+              <p id="jamPulangText" class="text-sm font-extrabold text-slate-400 tabular-nums mt-0.5">--:--</p>
             </div>
-            <span id="badgePulang" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDING</span>
+            <span id="badgePulang" class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-200 text-slate-600">PENDING</span>
           </div>
         </div>
       </form>
@@ -230,7 +239,7 @@
     const KANTOR_LAT = -0.507945;
     const KANTOR_LNG = 117.175368;
     const MAX_RADIUS_METER = 100;
-    const BATAS_JAM_MASUK = '08:00:00'; // Samakan dengan REKAP_CONFIG.BATAS_JAM_MASUK
+    const BATAS_JAM_MASUK = '08:00:00';
 
     let currentCoords = null;
     let isLocationValid = false;
@@ -246,10 +255,22 @@
       wajibMasukSebelumPulang: true,
       jamMasuk: '',
       jamPulang: '',
-      statusMasuk: '' // 'TEPAT WAKTU' | 'TELAT' | ''
+      statusMasuk: ''
     };
 
     document.getElementById('radiusText').textContent = `${MAX_RADIUS_METER} m`;
+
+    function updateClockWita() {
+      const el = document.getElementById('liveClock');
+      if (!el) return;
+      el.textContent = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Makassar',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).format(new Date()).replace(/\./g, ':');
+    }
 
     function getTanggalWitaKey() {
       return new Intl.DateTimeFormat('en-CA', {
@@ -288,9 +309,7 @@
           current.statusMasuk = jamFull <= BATAS_JAM_MASUK ? 'TEPAT WAKTU' : 'TELAT';
         }
       }
-      if (jenis === 'PULANG') {
-        current.jamPulang = formatJamSingkat(jamStr);
-      }
+      if (jenis === 'PULANG') current.jamPulang = formatJamSingkat(jamStr);
       try {
         localStorage.setItem(`absen_jam_${getTanggalWitaKey()}_${nik}`, JSON.stringify(current));
       } catch (_) {}
@@ -310,13 +329,12 @@
       const masukOk = Boolean(statusHariIni.sudahMasuk || statusHariIni.jamMasuk);
       const pulangOk = Boolean(statusHariIni.sudahPulang || statusHariIni.jamPulang);
 
-      // Update Pill Masuk
       if (!masukOk) {
-        pillMasuk.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+        pillMasuk.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors';
         pillMasukLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-500';
-        jamMasukText.className = 'text-base font-extrabold text-slate-400 mt-0.5';
+        jamMasukText.className = 'text-sm font-extrabold text-slate-400 tabular-nums mt-0.5';
         jamMasukText.textContent = '--:--';
-        badgeMasuk.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600';
+        badgeMasuk.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-200 text-slate-600';
         badgeMasuk.textContent = 'PENDING';
       } else {
         let isTelat = statusHariIni.statusMasuk === 'TELAT';
@@ -326,34 +344,33 @@
         }
         jamMasukText.textContent = statusHariIni.jamMasuk ? formatJamSingkat(statusHariIni.jamMasuk) : '✓';
         if (isTelat) {
-          pillMasuk.className = 'rounded-2xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+          pillMasuk.className = 'rounded-2xl border border-rose-200 bg-rose-50/80 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors';
           pillMasukLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-rose-700';
-          jamMasukText.className = 'text-base font-extrabold text-slate-900 mt-0.5';
-          badgeMasuk.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
+          jamMasukText.className = 'text-sm font-extrabold text-slate-900 tabular-nums mt-0.5';
+          badgeMasuk.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-100 text-rose-700';
           badgeMasuk.textContent = 'TELAT';
         } else {
-          pillMasuk.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+          pillMasuk.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/80 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors';
           pillMasukLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-emerald-700';
-          jamMasukText.className = 'text-base font-extrabold text-slate-900 mt-0.5';
-          badgeMasuk.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+          jamMasukText.className = 'text-sm font-extrabold text-slate-900 tabular-nums mt-0.5';
+          badgeMasuk.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-700';
           badgeMasuk.textContent = 'TEPAT';
         }
       }
 
-      // Update Pill Pulang
       if (!pulangOk) {
-        pillPulang.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+        pillPulang.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors';
         pillPulangLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-500';
-        jamPulangText.className = 'text-base font-extrabold text-slate-400 mt-0.5';
+        jamPulangText.className = 'text-sm font-extrabold text-slate-400 tabular-nums mt-0.5';
         jamPulangText.textContent = '--:--';
-        badgePulang.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600';
+        badgePulang.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-200 text-slate-600';
         badgePulang.textContent = 'PENDING';
       } else {
-        pillPulang.className = 'rounded-2xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 flex items-center justify-between transition-colors';
+        pillPulang.className = 'rounded-2xl border border-teal-200 bg-teal-50/80 px-3 py-2.5 flex items-center justify-between gap-1.5 transition-colors';
         pillPulangLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-teal-700';
-        jamPulangText.className = 'text-base font-extrabold text-slate-900 mt-0.5';
+        jamPulangText.className = 'text-sm font-extrabold text-slate-900 tabular-nums mt-0.5';
         jamPulangText.textContent = statusHariIni.jamPulang ? formatJamSingkat(statusHariIni.jamPulang) : '✓';
-        badgePulang.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700';
+        badgePulang.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-teal-100 text-teal-700';
         badgePulang.textContent = 'SELESAI';
       }
     }
@@ -376,8 +393,8 @@
       namaEl.readOnly = locked;
       namaEl.setAttribute('aria-readonly', locked ? 'true' : 'false');
       namaEl.className = locked
-        ? 'w-full rounded-xl border border-slate-300 bg-slate-100 text-slate-700 px-3.5 py-2.5 text-sm font-semibold cursor-not-allowed focus:outline-none'
-        : 'w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-900 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500';
+        ? 'w-full rounded-xl border border-slate-300 bg-slate-100 text-slate-700 px-3.5 py-2 text-sm font-semibold cursor-not-allowed focus:outline-none'
+        : 'w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-900 px-3.5 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500';
     }
 
     function syncBiometricButtons() {
@@ -385,6 +402,8 @@
       const btnPulang = document.getElementById('btnPulang');
       const labelMasuk = document.getElementById('labelMasuk');
       const labelPulang = document.getElementById('labelPulang');
+      const subMasuk = document.getElementById('subMasuk');
+      const subPulang = document.getElementById('subPulang');
       const hint = document.getElementById('scanHint');
       const gpsOk = Boolean(isLocationValid && currentCoords);
 
@@ -398,28 +417,33 @@
       btnPulang.disabled = lockPulang;
 
       btnMasuk.className = lockMasuk
-        ? 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-100 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden'
-        : 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50/70 hover:bg-rose-100 hover:border-rose-500 py-4 px-3 text-rose-700 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+        ? 'group relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-slate-100 py-3.5 px-2.5 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden'
+        : 'group relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-rose-200 bg-rose-50/70 hover:bg-rose-100 hover:border-rose-500 py-3.5 px-2.5 text-rose-700 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
 
       btnPulang.className = lockPulang
-        ? 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-100 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden'
-        : 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 hover:border-slate-800 py-4 px-3 text-slate-800 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+        ? 'group relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-slate-100 py-3.5 px-2.5 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden'
+        : 'group relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 hover:border-slate-800 py-3.5 px-2.5 text-slate-800 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
 
       labelMasuk.textContent = statusHariIni.sudahMasuk ? 'Sudah Masuk' : 'Absen Masuk';
       labelPulang.textContent = statusHariIni.sudahPulang ? 'Sudah Pulang' : 'Absen Pulang';
 
+      subMasuk.textContent = statusHariIni.sudahMasuk ? 'Tercatat' : (gpsOk ? 'Siap scan' : 'Terkunci');
+      subPulang.textContent = statusHariIni.sudahPulang
+        ? 'Tercatat'
+        : (!gpsOk ? 'Terkunci' : (statusHariIni.wajibMasukSebelumPulang && !statusHariIni.sudahMasuk ? 'Butuh masuk' : 'Siap scan'));
+
       if (!gpsOk) {
-        hint.textContent = 'Terkunci di luar radius';
-        hint.className = 'text-[11px] font-medium text-rose-500';
+        hint.textContent = 'Luar radius';
+        hint.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap';
       } else if (statusHariIni.sudahMasuk && statusHariIni.sudahPulang) {
-        hint.textContent = 'Absen hari ini lengkap';
-        hint.className = 'text-[11px] font-semibold text-teal-600';
+        hint.textContent = 'Lengkap';
+        hint.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700 whitespace-nowrap';
       } else if (statusHariIni.wajibMasukSebelumPulang && !statusHariIni.sudahMasuk) {
-        hint.textContent = 'Absen Masuk dulu';
-        hint.className = 'text-[11px] font-semibold text-amber-600';
+        hint.textContent = 'Masuk dulu';
+        hint.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 whitespace-nowrap';
       } else {
-        hint.textContent = 'Siap scan lokasi';
-        hint.className = 'text-[11px] font-semibold text-emerald-600';
+        hint.textContent = 'Siap scan';
+        hint.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap';
       }
 
       renderDualPills();
@@ -478,9 +502,9 @@
       currentCoords = null;
       syncBiometricButtons();
 
-      gpsBox.className = 'rounded-2xl p-4 border bg-slate-50 border-slate-200 transition-colors';
-      gpsStatus.className = 'text-sm font-bold text-slate-700 mt-1';
-      gpsStatus.textContent = 'Mendeteksi koordinat GPS...';
+      gpsBox.className = 'rounded-2xl p-3.5 border bg-slate-50 border-slate-200 transition-colors';
+      gpsStatus.className = 'text-sm font-extrabold text-slate-700 mt-0.5';
+      gpsStatus.textContent = 'Mendeteksi lokasi GPS...';
       gpsDetail.textContent = 'Harap tunggu beberapa detik';
       jarakText.textContent = '-';
 
@@ -502,24 +526,24 @@
 
           if (jarak <= MAX_RADIUS_METER) {
             isLocationValid = true;
-            gpsBox.className = 'rounded-2xl p-4 border bg-emerald-50 border-emerald-300 transition-colors';
-            gpsStatus.className = 'text-sm font-bold text-emerald-700 mt-1';
-            gpsStatus.textContent = 'Dalam Area Kantor Telkom Bontang';
-            gpsDetail.textContent = `Akurasi GPS: ±${accuracy} m • Siap absen`;
+            gpsBox.className = 'rounded-2xl p-3.5 border bg-emerald-50 border-emerald-300 transition-colors';
+            gpsStatus.className = 'text-sm font-extrabold text-emerald-700 mt-0.5';
+            gpsStatus.textContent = 'Dalam Area Kantor';
+            gpsDetail.textContent = `Akurasi ±${accuracy} m • Siap absen`;
           } else {
             isLocationValid = false;
-            gpsBox.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-300 transition-colors';
-            gpsStatus.className = 'text-sm font-bold text-rose-700 mt-1';
-            gpsStatus.textContent = 'Di Luar Area yang Ditentukan';
-            gpsDetail.textContent = `Jarak ${jarak} m (Akurasi: ±${accuracy} m)`;
+            gpsBox.className = 'rounded-2xl p-3.5 border bg-rose-50 border-rose-300 transition-colors';
+            gpsStatus.className = 'text-sm font-extrabold text-rose-700 mt-0.5';
+            gpsStatus.textContent = 'Di Luar Area';
+            gpsDetail.textContent = `Jarak ${jarak} m • Akurasi ±${accuracy} m`;
           }
           syncBiometricButtons();
         },
         () => {
-          gpsBox.className = 'rounded-2xl p-4 border bg-amber-50 border-amber-300 transition-colors';
-          gpsStatus.className = 'text-sm font-bold text-amber-800 mt-1';
+          gpsBox.className = 'rounded-2xl p-3.5 border bg-amber-50 border-amber-300 transition-colors';
+          gpsStatus.className = 'text-sm font-extrabold text-amber-800 mt-0.5';
           gpsStatus.textContent = 'Gagal Mengakses Lokasi';
-          gpsDetail.textContent = 'Aktifkan GPS & izinkan akses lokasi browser.';
+          gpsDetail.textContent = 'Aktifkan GPS & izinkan lokasi browser.';
           syncBiometricButtons();
         },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -544,10 +568,22 @@
       });
     }
 
+    function resetNik() {
+      const nikEl = document.getElementById('nik');
+      nikEl.value = '';
+      try { localStorage.removeItem('absen_last_nik'); } catch (_) {}
+      document.getElementById('btnResetNik').classList.add('hidden');
+      nikEl.dispatchEvent(new Event('input'));
+      nikEl.focus();
+    }
+
     async function cariTeknisiOtomatis(silent = true) {
       const nik = document.getElementById('nik').value.trim();
       const fb = document.getElementById('nikFeedback');
       const spinner = document.getElementById('nikSpinner');
+      const btnReset = document.getElementById('btnResetNik');
+
+      btnReset.classList.toggle('hidden', !nik);
 
       if (!nik) {
         document.getElementById('nama').value = '';
@@ -559,13 +595,15 @@
         return;
       }
 
+      try { localStorage.setItem('absen_last_nik', nik); } catch (_) {}
+
       if (nikCache.has(nik)) {
         const cached = nikCache.get(nik);
         document.getElementById('nama').value = cached.nama || '';
         selectedUserTele = cached.userTele || '';
         setNamaReadOnly(Boolean(cached.nama));
         fb.textContent = `Terverifikasi: ${cached.nama} (${cached.userTele || '-'})`;
-        fb.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
+        fb.className = 'text-[11px] mt-1 text-emerald-600 font-semibold truncate';
         fb.classList.remove('hidden');
         await ambilStatusHariIni(nik);
         return;
@@ -590,14 +628,14 @@
           selectedUserTele = json.data.userTele || '';
           setNamaReadOnly(Boolean(json.data.nama));
           fb.textContent = `Terverifikasi: ${json.data.nama} (${json.data.userTele || '-'})`;
-          fb.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
+          fb.className = 'text-[11px] mt-1 text-emerald-600 font-semibold truncate';
           fb.classList.remove('hidden');
           await ambilStatusHariIni(nik);
         } else {
           document.getElementById('nama').value = '';
           setNamaReadOnly(false);
           fb.textContent = (json && json.message) || 'NIK tidak ditemukan di data teknisi.';
-          fb.className = 'text-xs mt-1.5 text-rose-600 font-medium';
+          fb.className = 'text-[11px] mt-1 text-rose-600 font-medium truncate';
           fb.classList.remove('hidden');
           await ambilStatusHariIni('');
         }
@@ -605,7 +643,7 @@
         if (!silent && !document.getElementById('nama').value.trim()) {
           setNamaReadOnly(false);
           fb.textContent = 'Gagal cek NIK ke server.';
-          fb.className = 'text-xs mt-1.5 text-amber-600';
+          fb.className = 'text-[11px] mt-1 text-amber-600 truncate';
           fb.classList.remove('hidden');
         }
       } finally {
@@ -665,13 +703,9 @@
       const titleEl = document.getElementById('modalTitle');
       titleEl.textContent = title;
 
-      if (ok) {
-        titleEl.className = 'text-lg font-extrabold text-emerald-700';
-      } else if (variant === 'duplicate') {
-        titleEl.className = 'text-lg font-extrabold text-amber-600';
-      } else {
-        titleEl.className = 'text-lg font-extrabold text-rose-700';
-      }
+      if (ok) titleEl.className = 'text-lg font-extrabold text-emerald-700';
+      else if (variant === 'duplicate') titleEl.className = 'text-lg font-extrabold text-amber-600';
+      else titleEl.className = 'text-lg font-extrabold text-rose-700';
 
       document.getElementById('modalSubtitle').textContent = subtitle;
       document.getElementById('modalSummary').classList.add('hidden');
@@ -711,7 +745,7 @@
       };
 
       try {
-        await new Promise((r) => setTimeout(r, 650)); // jeda animasi scan singkat
+        await new Promise((r) => setTimeout(r, 650));
         const res = await fetch(WEB_APP_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -735,39 +769,20 @@
           syncBiometricButtons();
           await ambilStatusHariIni(nik);
 
-          bukaModalHasil(
-            true,
-            'Absensi Tercatat',
-            `${json.message} Jarak ${json.jarak} m (${json.jam} WITA).`
-          );
+          bukaModalHasil(true, 'Absensi Tercatat', `${json.message} Jarak ${json.jarak} m (${json.jam} WITA).`);
         } else if (json.code === 'DUPLICATE_MASUK' || json.code === 'DUPLICATE_PULANG') {
           if (json.code === 'DUPLICATE_MASUK') statusHariIni.sudahMasuk = true;
           if (json.code === 'DUPLICATE_PULANG') statusHariIni.sudahPulang = true;
           syncBiometricButtons();
 
           const labelJenis = json.code === 'DUPLICATE_PULANG' ? 'Absen Pulang' : 'Absen Masuk';
-          bukaModalHasil(
-            false,
-            'Sudah Absen Hari Ini',
-            json.message || `Anda sudah melakukan ${labelJenis} hari ini.`,
-            'duplicate'
-          );
+          bukaModalHasil(false, 'Sudah Absen Hari Ini', json.message || `Anda sudah melakukan ${labelJenis} hari ini.`, 'duplicate');
         } else if (json.code === 'MISSING_MASUK') {
           statusHariIni.sudahMasuk = false;
           syncBiometricButtons();
-
-          bukaModalHasil(
-            false,
-            'Belum Absen Masuk',
-            json.message || 'Silakan lakukan Absen MASUK terlebih dahulu sebelum Absen PULANG.',
-            'duplicate'
-          );
+          bukaModalHasil(false, 'Belum Absen Masuk', json.message || 'Silakan lakukan Absen MASUK terlebih dahulu.', 'duplicate');
         } else {
-          bukaModalHasil(
-            false,
-            'Absensi Ditolak',
-            json.message || 'Gagal mencatat absensi.'
-          );
+          bukaModalHasil(false, 'Absensi Ditolak', json.message || 'Gagal mencatat absensi.');
         }
       } catch (_) {
         bukaModalHasil(false, 'Koneksi Gagal', 'Periksa URL Web App / koneksi internet.');
@@ -781,6 +796,7 @@
     nikEl.addEventListener('input', () => {
       const bersih = nikEl.value.replace(/\D/g, '').slice(0, 12);
       if (nikEl.value !== bersih) nikEl.value = bersih;
+      document.getElementById('btnResetNik').classList.toggle('hidden', !bersih);
 
       clearTimeout(nikDebounceTimer);
       if (bersih.length < 8) {
@@ -805,7 +821,19 @@
       nikDebounceTimer = setTimeout(() => cariTeknisiOtomatis(true), 350);
     });
 
-    window.addEventListener('load', cekLokasi);
+    window.addEventListener('load', () => {
+      updateClockWita();
+      setInterval(updateClockWita, 1000);
+      cekLokasi();
+      try {
+        const savedNik = localStorage.getItem('absen_last_nik');
+        if (savedNik) {
+          nikEl.value = savedNik;
+          document.getElementById('btnResetNik').classList.remove('hidden');
+          cariTeknisiOtomatis(true);
+        }
+      } catch (_) {}
+    });
   </script>
 </body>
 </html>
