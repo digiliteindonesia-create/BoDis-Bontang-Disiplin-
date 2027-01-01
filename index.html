@@ -422,6 +422,7 @@
       pendingJenis = jenis;
       document.getElementById('modalScanBeam').classList.add('hidden');
       document.getElementById('modalTitle').textContent = `Konfirmasi Absen ${jenis}`;
+      document.getElementById('modalTitle').className = 'text-lg font-extrabold text-slate-900';
       document.getElementById('modalSubtitle').textContent = 'Tekan Scan & Kirim untuk mencatat kehadiran';
       document.getElementById('sumJenis').textContent = jenis;
       document.getElementById('sumNik').textContent = nik;
@@ -439,12 +440,19 @@
       modal.classList.add('flex');
     }
 
-    function bukaModalHasil(ok, title, subtitle) {
+    function bukaModalHasil(ok, title, subtitle, variant = null) {
       document.getElementById('modalScanBeam').classList.add('hidden');
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalTitle').className = ok
-        ? 'text-lg font-extrabold text-emerald-700'
-        : 'text-lg font-extrabold text-rose-700';
+      const titleEl = document.getElementById('modalTitle');
+      titleEl.textContent = title;
+
+      if (ok) {
+        titleEl.className = 'text-lg font-extrabold text-emerald-700';
+      } else if (variant === 'duplicate') {
+        titleEl.className = 'text-lg font-extrabold text-amber-600';
+      } else {
+        titleEl.className = 'text-lg font-extrabold text-rose-700';
+      }
+
       document.getElementById('modalSubtitle').textContent = subtitle;
       document.getElementById('modalSummary').classList.add('hidden');
       document.getElementById('modalActions').classList.add('hidden');
@@ -492,9 +500,25 @@
 
         if (json.ok) {
           document.getElementById('keterangan').value = '';
-          bukaModalHasil(true, 'Absensi Tercatat', `${json.message} Jarak ${json.jarak} m (${json.jam} WITA).`);
+          bukaModalHasil(
+            true,
+            'Absensi Tercatat',
+            `${json.message} Jarak ${json.jarak} m (${json.jam} WITA).`
+          );
+        } else if (json.code === 'DUPLICATE_MASUK' || json.code === 'DUPLICATE_PULANG') {
+          const labelJenis = json.code === 'DUPLICATE_PULANG' ? 'Absen Pulang' : 'Absen Masuk';
+          bukaModalHasil(
+            false,
+            'Sudah Absen Hari Ini',
+            json.message || `Anda sudah melakukan ${labelJenis} hari ini.`,
+            'duplicate'
+          );
         } else {
-          bukaModalHasil(false, 'Absensi Ditolak', json.message || 'Gagal mencatat absensi.');
+          bukaModalHasil(
+            false,
+            'Absensi Ditolak',
+            json.message || 'Gagal mencatat absensi.'
+          );
         }
       } catch (_) {
         bukaModalHasil(false, 'Koneksi Gagal', 'Periksa URL Web App / koneksi internet.');
