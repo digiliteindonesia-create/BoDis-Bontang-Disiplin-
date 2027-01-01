@@ -126,7 +126,7 @@
                   <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
                 </svg>
               </span>
-              <span class="text-xs font-extrabold tracking-wide uppercase">Absen Masuk</span>
+              <span id="labelMasuk" class="text-xs font-extrabold tracking-wide uppercase">Absen Masuk</span>
             </button>
 
             <!-- Tombol Sidik Jari PULANG -->
@@ -145,7 +145,7 @@
                   <path d="M8.63 19.9A16.4 16.4 0 0 0 10 12" />
                 </svg>
               </span>
-              <span class="text-xs font-extrabold tracking-wide uppercase">Absen Pulang</span>
+              <span id="labelPulang" class="text-xs font-extrabold tracking-wide uppercase">Absen Pulang</span>
             </button>
           </div>
         </div>
@@ -218,6 +218,12 @@
     let lastCheckedNik = '';
     const nikCache = new Map();
 
+    let statusHariIni = {
+      sudahMasuk: false,
+      sudahPulang: false,
+      wajibMasukSebelumPulang: true
+    };
+
     document.getElementById('radiusText').textContent = `${MAX_RADIUS_METER} m`;
 
     function hitungJarakMeter(lat1, lon1, lat2, lon2) {
@@ -245,23 +251,74 @@
     function syncBiometricButtons() {
       const btnMasuk = document.getElementById('btnMasuk');
       const btnPulang = document.getElementById('btnPulang');
+      const labelMasuk = document.getElementById('labelMasuk');
+      const labelPulang = document.getElementById('labelPulang');
       const hint = document.getElementById('scanHint');
-      const enabled = Boolean(isLocationValid && currentCoords);
+      const gpsOk = Boolean(isLocationValid && currentCoords);
 
-      [btnMasuk, btnPulang].forEach((btn) => {
-        btn.disabled = !enabled;
-        const isMasuk = btn.dataset.jenis === 'MASUK';
-        if (!enabled) {
-          btn.className = 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden';
-        } else if (isMasuk) {
-          btn.className = 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50/70 hover:bg-rose-100 hover:border-rose-500 py-4 px-3 text-rose-700 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
-        } else {
-          btn.className = 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 hover:border-slate-800 py-4 px-3 text-slate-800 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+      const lockMasuk = !gpsOk || statusHariIni.sudahMasuk;
+      const lockPulang =
+        !gpsOk ||
+        statusHariIni.sudahPulang ||
+        (statusHariIni.wajibMasukSebelumPulang && !statusHariIni.sudahMasuk);
+
+      btnMasuk.disabled = lockMasuk;
+      btnPulang.disabled = lockPulang;
+
+      btnMasuk.className = lockMasuk
+        ? 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-100 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden'
+        : 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50/70 hover:bg-rose-100 hover:border-rose-500 py-4 px-3 text-rose-700 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+
+      btnPulang.className = lockPulang
+        ? 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-100 py-4 px-3 text-slate-400 cursor-not-allowed transition-all select-none overflow-hidden'
+        : 'group relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 hover:border-slate-800 py-4 px-3 text-slate-800 cursor-pointer transition-all select-none overflow-hidden shadow-sm';
+
+      labelMasuk.textContent = statusHariIni.sudahMasuk ? 'Sudah Masuk' : 'Absen Masuk';
+      labelPulang.textContent = statusHariIni.sudahPulang ? 'Sudah Pulang' : 'Absen Pulang';
+
+      if (!gpsOk) {
+        hint.textContent = 'Terkunci di luar radius';
+        hint.className = 'text-[11px] font-medium text-rose-500';
+      } else if (statusHariIni.sudahMasuk && statusHariIni.sudahPulang) {
+        hint.textContent = 'Absen hari ini lengkap';
+        hint.className = 'text-[11px] font-semibold text-emerald-600';
+      } else if (statusHariIni.wajibMasukSebelumPulang && !statusHariIni.sudahMasuk) {
+        hint.textContent = 'Absen Masuk dulu';
+        hint.className = 'text-[11px] font-semibold text-amber-600';
+      } else {
+        hint.textContent = 'Siap scan lokasi';
+        hint.className = 'text-[11px] font-semibold text-emerald-600';
+      }
+    }
+
+    async function ambilStatusHariIni(nik) {
+      if (!nik) {
+        statusHariIni = {
+          sudahMasuk: false,
+          sudahPulang: false,
+          wajibMasukSebelumPulang: true
+        };
+        syncBiometricButtons();
+        return;
+      }
+
+      try {
+        let json;
+        try {
+          const res = await fetch(`${WEB_APP_URL}?action=getStatusHariIni&nik=${encodeURIComponent(nik)}`, { cache: 'no-store' });
+          json = await res.json();
+        } catch (_) {
+          json = await requestJsonp(`${WEB_APP_URL}?action=getStatusHariIni&nik=${encodeURIComponent(nik)}`);
         }
-      });
-
-      hint.textContent = enabled ? 'Siap scan lokasi' : 'Terkunci di luar radius';
-      hint.className = enabled ? 'text-[11px] font-semibold text-emerald-600' : 'text-[11px] font-medium text-rose-500';
+        if (json && json.ok) {
+          statusHariIni = {
+            sudahMasuk: Boolean(json.sudahMasuk),
+            sudahPulang: Boolean(json.sudahPulang),
+            wajibMasukSebelumPulang: json.wajibMasukSebelumPulang !== false
+          };
+          syncBiometricButtons();
+        }
+      } catch (_) {}
     }
 
     function cekLokasi() {
@@ -351,6 +408,7 @@
         lastCheckedNik = '';
         setNamaReadOnly(false);
         fb.classList.add('hidden');
+        await ambilStatusHariIni('');
         return;
       }
 
@@ -362,6 +420,7 @@
         fb.textContent = `Terverifikasi: ${cached.nama} (${cached.userTele || '-'})`;
         fb.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
         fb.classList.remove('hidden');
+        await ambilStatusHariIni(nik);
         return;
       }
 
@@ -386,12 +445,14 @@
           fb.textContent = `Terverifikasi: ${json.data.nama} (${json.data.userTele || '-'})`;
           fb.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
           fb.classList.remove('hidden');
+          await ambilStatusHariIni(nik);
         } else {
           document.getElementById('nama').value = '';
           setNamaReadOnly(false);
           fb.textContent = (json && json.message) || 'NIK tidak ditemukan di data teknisi.';
           fb.className = 'text-xs mt-1.5 text-rose-600 font-medium';
           fb.classList.remove('hidden');
+          await ambilStatusHariIni('');
         }
       } catch (_) {
         if (!silent && !document.getElementById('nama').value.trim()) {
@@ -416,6 +477,18 @@
       }
       if (!nik || !nama || !namaEl.readOnly) {
         bukaModalHasil(false, 'NIK Belum Valid', 'Ketik NIK terdaftar agar nama otomatis terverifikasi.');
+        return;
+      }
+      if (jenis === 'MASUK' && statusHariIni.sudahMasuk) {
+        bukaModalHasil(false, 'Sudah Absen Hari Ini', 'Anda sudah melakukan Absen MASUK hari ini.', 'duplicate');
+        return;
+      }
+      if (jenis === 'PULANG' && statusHariIni.sudahPulang) {
+        bukaModalHasil(false, 'Sudah Absen Hari Ini', 'Anda sudah melakukan Absen PULANG hari ini.', 'duplicate');
+        return;
+      }
+      if (jenis === 'PULANG' && statusHariIni.wajibMasukSebelumPulang && !statusHariIni.sudahMasuk) {
+        bukaModalHasil(false, 'Belum Absen Masuk', 'Silakan lakukan Absen MASUK terlebih dahulu sebelum Absen PULANG.', 'duplicate');
         return;
       }
 
@@ -477,8 +550,9 @@
       beam.classList.remove('hidden');
       document.getElementById('modalTitle').textContent = 'Memindai & Mengirim...';
 
+      const nik = document.getElementById('nik').value.trim();
       const payload = {
-        nik: document.getElementById('nik').value.trim(),
+        nik: nik,
         nama: document.getElementById('nama').value.trim(),
         userTele: selectedUserTele,
         area: document.getElementById('area').value,
@@ -500,17 +574,36 @@
 
         if (json.ok) {
           document.getElementById('keterangan').value = '';
+          if (pendingJenis === 'MASUK') statusHariIni.sudahMasuk = true;
+          if (pendingJenis === 'PULANG') statusHariIni.sudahPulang = true;
+          syncBiometricButtons();
+          await ambilStatusHariIni(nik);
+
           bukaModalHasil(
             true,
             'Absensi Tercatat',
             `${json.message} Jarak ${json.jarak} m (${json.jam} WITA).`
           );
         } else if (json.code === 'DUPLICATE_MASUK' || json.code === 'DUPLICATE_PULANG') {
+          if (json.code === 'DUPLICATE_MASUK') statusHariIni.sudahMasuk = true;
+          if (json.code === 'DUPLICATE_PULANG') statusHariIni.sudahPulang = true;
+          syncBiometricButtons();
+
           const labelJenis = json.code === 'DUPLICATE_PULANG' ? 'Absen Pulang' : 'Absen Masuk';
           bukaModalHasil(
             false,
             'Sudah Absen Hari Ini',
             json.message || `Anda sudah melakukan ${labelJenis} hari ini.`,
+            'duplicate'
+          );
+        } else if (json.code === 'MISSING_MASUK') {
+          statusHariIni.sudahMasuk = false;
+          syncBiometricButtons();
+
+          bukaModalHasil(
+            false,
+            'Belum Absen Masuk',
+            json.message || 'Silakan lakukan Absen MASUK terlebih dahulu sebelum Absen PULANG.',
             'duplicate'
           );
         } else {
@@ -537,7 +630,13 @@
       if (bersih.length < 8) {
         document.getElementById('nama').value = '';
         selectedUserTele = '';
+        statusHariIni = {
+          sudahMasuk: false,
+          sudahPulang: false,
+          wajibMasukSebelumPulang: true
+        };
         setNamaReadOnly(false);
+        syncBiometricButtons();
         return;
       }
       if (bersih === lastCheckedNik && nikCache.has(bersih)) {
